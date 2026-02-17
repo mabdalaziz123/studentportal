@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Layout } from './components/Layout';
+import { useTranslation } from './hooks/useTranslation';
 import { Dashboard } from './components/Dashboard';
 import { UniversityManager } from './components/UniversityManager';
 import { ProgramManager } from './components/ProgramManager';
@@ -28,6 +29,7 @@ const INITIAL_STATE: AppState = {
 };
 
 export default function App() {
+  const { t } = useTranslation();
   const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [activePage, setActivePage] = useState('dashboard');
   const [prefillStudentIdForApp, setPrefillStudentIdForApp] = useState<string | null>(null);
@@ -66,10 +68,10 @@ export default function App() {
       if (res.ok) {
         setState(prev => ({ ...prev, universities: [...prev.universities, { ...uni, id: data.id }] }));
       } else {
-        alert(data.message || 'فشل إضافة الجامعة');
+        alert(data.message || t.errorAdd);
       }
     } catch (err) {
-      alert('خطأ في الاتصال بالخادم');
+      alert(t.errorConnection);
     }
   };
 
@@ -84,10 +86,10 @@ export default function App() {
       if (res.ok) {
         setState(prev => ({ ...prev, programs: [...prev.programs, { ...prog, id: data.id, currency: (prog as any).currency || 'USD' }] }));
       } else {
-        alert(data.message || 'فشل إضافة البرنامج');
+        alert(data.message || t.errorAdd);
       }
     } catch (err) {
-      alert('خطأ في الاتصال بالخادم');
+      alert(t.errorConnection);
     }
   };
 
@@ -178,10 +180,10 @@ export default function App() {
       if (res.ok) {
         setState(prev => ({ ...prev, users: [...prev.users, { ...user, id: data.id }] }));
       } else {
-        alert(data.message || 'فشل إضافة المستخدم');
+        alert(data.message || t.errorAddUser);
       }
     } catch (err) {
-      alert('خطأ في الاتصال بالخادم');
+      alert(t.errorConnection);
     }
   };
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Bell } from 'lucide-react';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface Notification {
     id: string;
@@ -17,6 +18,7 @@ interface NotificationDropdownProps {
 }
 
 export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ currentUserId, onNavigate }) => {
+    const { t, language } = useTranslation();
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -97,18 +99,18 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
                     />
                     <div className="absolute left-0 mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-200 z-20 max-h-96 overflow-y-auto">
                         <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-                            <h3 className="font-bold text-gray-800">الإشعارات</h3>
+                            <h3 className="font-bold text-gray-800">{t.notificationsTitle}</h3>
                             {unreadCount > 0 && (
-                                <span className="text-sm text-gray-500">{unreadCount} جديد</span>
+                                <span className="text-sm text-gray-500">{unreadCount} {t.newMessage}</span>
                             )}
                         </div>
 
                         {loading ? (
-                            <div className="p-4 text-center text-gray-500">جاري التحميل...</div>
+                            <div className="p-4 text-center text-gray-500">{t.loading}</div>
                         ) : notifications.length === 0 ? (
                             <div className="p-8 text-center text-gray-400">
                                 <Bell size={48} className="mx-auto mb-2 opacity-30" />
-                                <p>لا توجد إشعارات</p>
+                                <p>{t.noNotifications}</p>
                             </div>
                         ) : (
                             <div className="divide-y divide-gray-100">
@@ -117,8 +119,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
                                         key={notification.id}
                                         onClick={() => handleNotificationClick(notification)}
                                         className={`p-4 cursor-pointer transition-colors ${notification.isRead
-                                                ? 'bg-white hover:bg-gray-50'
-                                                : 'bg-blue-50 hover:bg-blue-100'
+                                            ? 'bg-white hover:bg-gray-50'
+                                            : 'bg-blue-50 hover:bg-blue-100'
                                             }`}
                                     >
                                         <div className="flex items-start gap-3">
@@ -135,7 +137,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ curr
                                                     {notification.message}
                                                 </p>
                                                 <p className="text-xs text-gray-400 mt-1">
-                                                    {new Date(notification.createdAt).toLocaleString('ar-SA')}
+                                                    {new Date(notification.createdAt).toLocaleString(language === 'ar' ? 'ar-SA' : language === 'tr' ? 'tr-TR' : 'en-US')}
                                                 </p>
                                             </div>
                                         </div>

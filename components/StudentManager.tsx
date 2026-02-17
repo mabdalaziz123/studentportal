@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Student, Application, Program, University, ApplicationStatus } from '../types';
 import { Plus, User, Search, Eye, X } from 'lucide-react';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface StudentManagerProps {
   students: Student[];
@@ -23,6 +24,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
   onViewApplication,
   currentUser
 }) => {
+  const { t, translateGender, translateStatus } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setModalOpen] = useState(false);
   const [selectedStudentForDetails, setSelectedStudentForDetails] = useState<Student | null>(null);
@@ -48,7 +50,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
     const missingFields = requiredFields.filter(field => !formData[field as keyof Student]);
 
     if (missingFields.length > 0) {
-      alert(`يرجى تعبئة الحقول التالية: ${missingFields.join(', ')}`);
+      alert(`${t.fillRequired}: ${missingFields.join(', ')}`);
       return;
     }
 
@@ -78,7 +80,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
         fatherName: '', motherName: '', gender: 'Male', degreeTarget: '', dob: '', residenceCountry: ''
       });
     } catch (error) {
-      alert('حدث خطأ أثناء إضافة الطالب');
+      alert(t.errorAdd);
     }
   };
 
@@ -98,18 +100,18 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
     const program = programs.find(p => p.id === programId);
     const university = program ? universities.find(u => u.id === program.universityId) : null;
     return {
-      programName: program ? program.name : 'برنامج غير معروف',
-      universityName: university ? university.name : 'جامعة غير معروفة',
+      programName: program ? program.name : t.noPrograms,
+      universityName: university ? university.name : t.noUniversities,
       degree: program ? program.degree : ''
     };
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case ApplicationStatus.ACCEPTED: return <span className="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700">مقبول</span>;
-      case ApplicationStatus.REJECTED: return <span className="px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-700">مرفوض</span>;
-      case ApplicationStatus.MISSING_DOCS: return <span className="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-700">نقص وثائق</span>;
-      default: return <span className="px-2 py-1 rounded text-xs font-medium bg-yellow-100 text-yellow-700">قيد الدراسة</span>;
+      case ApplicationStatus.ACCEPTED: return <span className="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700">{t.approved}</span>;
+      case ApplicationStatus.REJECTED: return <span className="px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-700">{t.rejected}</span>;
+      case ApplicationStatus.MISSING_DOCS: return <span className="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-700">{t.pending}</span>;
+      default: return <span className="px-2 py-1 rounded text-xs font-medium bg-yellow-100 text-yellow-700">{t.pending}</span>;
     }
   };
 
@@ -117,15 +119,15 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">الطلاب</h2>
-          <p className="text-gray-500">إدارة ملفات الطلاب وطلباتهم</p>
+          <h2 className="text-2xl font-bold text-gray-800">{t.studentsTitle}</h2>
+          <p className="text-gray-500">{t.studentsTitle}</p>
         </div>
         <button
           onClick={() => setModalOpen(true)}
           className="flex items-center space-x-2 space-x-reverse bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
         >
           <Plus size={20} />
-          <span>إضافة طالب</span>
+          <span>{t.addStudent}</span>
         </button>
       </div>
 
@@ -134,7 +136,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
           <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
           <input
             type="text"
-            placeholder="بحث باسم الطالب أو رقم الجواز..."
+            placeholder={t.search}
             className="w-full pr-10 pl-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -164,15 +166,15 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
 
             <div className="space-y-2 text-sm text-gray-600 mb-6">
               <div className="flex justify-between">
-                <span>رقم الجواز:</span>
+                <span>{t.passportNumber}:</span>
                 <span className="font-mono">{student.passportNumber}</span>
               </div>
               <div className="flex justify-between">
-                <span>الجنسية:</span>
+                <span>{t.nationality}:</span>
                 <span>{student.nationality}</span>
               </div>
               <div className="flex justify-between">
-                <span>البريد:</span>
+                <span>{t.email}:</span>
                 <span>{student.email}</span>
               </div>
             </div>
@@ -181,7 +183,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
               onClick={() => onCreateApplicationForStudent?.(student.id)}
               className="w-full py-2 bg-gray-50 text-blue-600 rounded-lg hover:bg-blue-50 font-medium transition-colors"
             >
-              تقديم طلب جديد
+              {t.addApplication}
             </button>
           </div>
         ))}
@@ -192,7 +194,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold">إضافة طالب جديد</h3>
+              <h3 className="text-xl font-bold">{t.addStudent}</h3>
               <button onClick={() => setModalOpen(false)} className="text-gray-400 hover:text-gray-600">
                 <X size={24} />
               </button>
@@ -202,7 +204,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
               {/* Personal Names */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الاسم الأول</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.firstName}</label>
                   <input
                     type="text"
                     required
@@ -212,7 +214,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الاسم الأخير</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.lastName}</label>
                   <input
                     type="text"
                     required
@@ -225,7 +227,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">اسم الأب</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.fatherName}</label>
                   <input
                     type="text"
                     className="w-full border border-gray-300 rounded-lg p-2 outline-none focus:border-blue-500"
@@ -234,7 +236,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">اسم الأم</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.motherName}</label>
                   <input
                     type="text"
                     className="w-full border border-gray-300 rounded-lg p-2 outline-none focus:border-blue-500"
@@ -247,7 +249,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
               {/* Identity & Demographics */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">رقم جواز السفر</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.passportNumber}</label>
                   <input
                     type="text"
                     required
@@ -257,7 +259,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">تاريخ الميلاد</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.dateOfBirth}</label>
                   <input
                     type="date"
                     required
@@ -270,18 +272,18 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
 
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الجنس</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.gender}</label>
                   <select
                     className="w-full border border-gray-300 rounded-lg p-2 outline-none focus:border-blue-500"
                     value={formData.gender}
                     onChange={e => setFormData({ ...formData, gender: e.target.value as 'Male' | 'Female' })}
                   >
-                    <option value="Male">ذكر</option>
-                    <option value="Female">أنثى</option>
+                    <option value="Male">{t.male}</option>
+                    <option value="Female">{t.female}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الجنسية</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.nationality}</label>
                   <input
                     type="text"
                     required
@@ -291,7 +293,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">بلد الإقامة</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.residenceCountry}</label>
                   <input
                     type="text"
                     className="w-full border border-gray-300 rounded-lg p-2 outline-none focus:border-blue-500"
@@ -304,7 +306,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
               {/* Contact Info */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">البريد الإلكتروني</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.email}</label>
                   <input
                     type="email"
                     required
@@ -314,7 +316,7 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">رقم الهاتف</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.phone}</label>
                   <input
                     type="text"
                     required
@@ -327,16 +329,16 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
 
               {/* Academic Interest */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">الدرجة المطلوبة</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t.degreeTarget}</label>
                 <select
                   className="w-full border border-gray-300 rounded-lg p-2 outline-none focus:border-blue-500 bg-white"
                   value={formData.degreeTarget}
                   onChange={e => setFormData({ ...formData, degreeTarget: e.target.value })}
                 >
-                  <option value="">اختر الدرجة</option>
-                  <option value="Bachelor">بكالوريوس</option>
-                  <option value="Master">ماجستير</option>
-                  <option value="PhD">دكتوراه</option>
+                  <option value="">{t.selectDegree}</option>
+                  <option value="Bachelor">{t.bachelor}</option>
+                  <option value="Master">{t.master}</option>
+                  <option value="PhD">{t.phd}</option>
                 </select>
               </div>
 
@@ -346,13 +348,13 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                   onClick={() => setModalOpen(false)}
                   className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
                 >
-                  إلغاء
+                  {t.cancel}
                 </button>
                 <button
                   type="submit"
                   className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                 >
-                  حفظ
+                  {t.save}
                 </button>
               </div>
             </form>
@@ -366,8 +368,8 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
           <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
             <div className="p-6 bg-gray-50 border-b flex justify-between items-center sticky top-0 z-10">
               <div>
-                <h3 className="text-xl font-bold text-gray-800">ملف الطالب: {selectedStudentForDetails.firstName} {selectedStudentForDetails.lastName}</h3>
-                <p className="text-gray-500 text-sm">رقم الجواز: {selectedStudentForDetails.passportNumber}</p>
+                <h3 className="text-xl font-bold text-gray-800">{t.userName}: {selectedStudentForDetails.firstName} {selectedStudentForDetails.lastName}</h3>
+                <p className="text-gray-500 text-sm">{t.passportNumber}: {selectedStudentForDetails.passportNumber}</p>
               </div>
               <button onClick={() => setSelectedStudentForDetails(null)} className="text-gray-400 hover:text-gray-600 p-1 bg-white rounded-full shadow-sm hover:shadow">
                 <X size={24} />
@@ -379,18 +381,18 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
               <section>
                 <h4 className="flex items-center gap-2 font-bold text-gray-700 mb-4 pb-2 border-b">
                   <User size={18} />
-                  البيانات الشخصية
+                  {t.userName}
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-4 gap-x-8 text-sm">
-                  <div className="flex flex-col"><span className="text-gray-500">الاسم الكامل</span> <span className="font-medium">{selectedStudentForDetails.firstName} {selectedStudentForDetails.lastName}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">اسم الأب</span> <span className="font-medium">{selectedStudentForDetails.fatherName || '-'}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">اسم الأم</span> <span className="font-medium">{selectedStudentForDetails.motherName || '-'}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">الجنسية</span> <span className="font-medium">{selectedStudentForDetails.nationality}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">بلد الإقامة</span> <span className="font-medium">{selectedStudentForDetails.residenceCountry || '-'}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">تاريخ الميلاد</span> <span className="font-medium">{selectedStudentForDetails.dob || '-'}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">البريد الإلكتروني</span> <span className="font-medium">{selectedStudentForDetails.email}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">رقم الهاتف</span> <span className="font-medium">{selectedStudentForDetails.phone}</span></div>
-                  <div className="flex flex-col"><span className="text-gray-500">الدرجة المطلوبة</span> <span className="font-medium">{selectedStudentForDetails.degreeTarget || '-'}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.userName}</span> <span className="font-medium">{selectedStudentForDetails.firstName} {selectedStudentForDetails.lastName}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.fatherName}</span> <span className="font-medium">{selectedStudentForDetails.fatherName || '-'}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.motherName}</span> <span className="font-medium">{selectedStudentForDetails.motherName || '-'}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.nationality}</span> <span className="font-medium">{selectedStudentForDetails.nationality}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.residenceCountry}</span> <span className="font-medium">{selectedStudentForDetails.residenceCountry || '-'}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.dateOfBirth}</span> <span className="font-medium">{selectedStudentForDetails.dob || '-'}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.email}</span> <span className="font-medium">{selectedStudentForDetails.email}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.phone}</span> <span className="font-medium">{selectedStudentForDetails.phone}</span></div>
+                  <div className="flex flex-col"><span className="text-gray-500">{t.degreeTarget}</span> <span className="font-medium">{selectedStudentForDetails.degreeTarget || '-'}</span></div>
                 </div>
               </section>
 
@@ -399,13 +401,13 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                 <div className="flex justify-between items-center mb-4 pb-2 border-b">
                   <h4 className="flex items-center gap-2 font-bold text-gray-700">
                     <Eye size={18} />
-                    الطلبات المقدمة ({getStudentApplications(selectedStudentForDetails.id).length})
+                    {t.applicationsTitle} ({getStudentApplications(selectedStudentForDetails.id).length})
                   </h4>
                   <button
                     onClick={() => { setSelectedStudentForDetails(null); onCreateApplicationForStudent?.(selectedStudentForDetails.id); }}
                     className="text-sm text-blue-600 hover:text-blue-800 font-medium"
                   >
-                    + إضافة طلب جديد
+                    + {t.addApplication}
                   </button>
                 </div>
 
@@ -425,15 +427,15 @@ export const StudentManager: React.FC<StudentManagerProps> = ({
                           </div>
                           <div className="text-sm text-gray-600 mb-1">{info.universityName} - <span className="text-xs bg-gray-200 px-2 py-0.5 rounded">{info.degree}</span></div>
                           <div className="text-xs text-gray-400 mt-2 flex justify-between">
-                            <span>رقم الطلب: #{app.id}</span>
-                            <span>تاريخ التقديم: {new Date(app.createdAt).toLocaleDateString('en-US')}</span>
+                            <span>{t.applicationDetails}: #{app.id}</span>
+                            <span>{t.dateOfBirth}: {new Date(app.createdAt).toLocaleDateString()}</span>
                           </div>
                         </div>
                       );
                     })
                   ) : (
                     <div className="text-center py-8 bg-gray-50 rounded-lg text-gray-400 border border-dashed">
-                      لا توجد طلبات مسجلة لهذا الطالب
+                      {t.noApplications}
                     </div>
                   )}
                 </div>

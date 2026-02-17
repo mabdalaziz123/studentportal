@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Application, Student, Program, University, ApplicationStatus } from '../types';
 import { Plus, Filter, FileText, CheckCircle, XCircle, AlertCircle, MessageSquare } from 'lucide-react';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface ApplicationManagerProps {
   applications: Application[];
@@ -19,6 +20,7 @@ interface ApplicationManagerProps {
 export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
   applications, students, programs, universities, onAddApplication, onUpdateStatus, initialStudentId, clearInitialStudent, targetApplicationId, clearTargetApplication, currentUser
 }) => {
+  const { t, translateStatus, translateDegree } = useTranslation();
   const [view, setView] = useState<'list' | 'create' | 'detail'>('list');
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [messages, setMessages] = React.useState<Array<{ id: string; sender: string; message: string; createdAt: string }>>([]);
@@ -147,19 +149,19 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
 
   const renderCreate = () => (
     <div className="max-w-3xl mx-auto bg-white rounded-xl shadow p-8">
-      <h2 className="text-2xl font-bold mb-6">تقديم طلب جديد</h2>
+      <h2 className="text-2xl font-bold mb-6">{t.addApplication}</h2>
       <form onSubmit={handleSubmit} className="space-y-6">
 
         {/* Step 1: Student */}
         <div>
-          <label className="block font-medium mb-2">1. اختيار الطالب</label>
+          <label className="block font-medium mb-2">1. {t.selectStudent}</label>
           <select
             required
             className="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
             value={selectedStudent}
             onChange={e => setSelectedStudent(e.target.value)}
           >
-            <option value="">اختر الطالب من القائمة</option>
+            <option value="">{t.selectStudent}</option>
             {students.map(s => (
               <option key={s.id} value={s.id}>{s.firstName} {s.lastName} - {s.passportNumber}</option>
             ))}
@@ -168,24 +170,24 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
 
         {/* Step 2: Cascading Filters */}
         <div className="bg-gray-50 p-6 rounded-lg space-y-4 border border-gray-200">
-          <label className="block font-medium">2. اختيار البرنامج (فلترة متتابعة)</label>
+          <label className="block font-medium">2. {t.selectProgram}</label>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-gray-500">الدرجة</label>
+              <label className="text-xs text-gray-500">{t.programDegree}</label>
               <select
                 className="w-full p-2 border rounded bg-white"
                 value={filterDegree}
                 onChange={e => { setFilterDegree(e.target.value); setFilterName(''); setFilterLang(''); setFilterUni(''); }}
                 required
               >
-                <option value="">اختر الدرجة</option>
+                <option value="">{t.selectDegree}</option>
                 {uniqueDegrees.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="text-xs text-gray-500">الفرع / التخصص</label>
+              <label className="text-xs text-gray-500">{t.programName}</label>
               <select
                 className="w-full p-2 border rounded bg-white"
                 value={filterName}
@@ -193,13 +195,13 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                 disabled={!filterDegree}
                 required
               >
-                <option value="">اختر الفرع</option>
+                <option value="">{t.selectProgram}</option>
                 {uniqueNames.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="text-xs text-gray-500">اللغة</label>
+              <label className="text-xs text-gray-500">{t.programLanguage}</label>
               <select
                 className="w-full p-2 border rounded bg-white"
                 value={filterLang}
@@ -207,13 +209,13 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                 disabled={!filterName}
                 required
               >
-                <option value="">اختر اللغة</option>
+                <option value="">{t.selectLanguage}</option>
                 {availableLanguages.map(l => <option key={l} value={l}>{l}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="text-xs text-gray-500">الجامعة</label>
+              <label className="text-xs text-gray-500">{t.universities}</label>
               <select
                 className="w-full p-2 border rounded bg-white"
                 value={filterUni}
@@ -221,21 +223,21 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                 disabled={!filterLang}
                 required
               >
-                <option value="">اختر الجامعة</option>
+                <option value="">{t.selectUniversity}</option>
                 {availableUnis.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </div>
           </div>
           {finalProgramId && (
             <div className="mt-2 text-green-600 text-sm font-medium">
-              تم اختيار البرنامج بنجاح!
+              {t.success}
             </div>
           )}
         </div>
 
         {/* Step 3: Files */}
         <div>
-          <label className="block font-medium mb-2">3. المرفقات</label>
+          <label className="block font-medium mb-2">3. {t.files}</label>
           <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 transition-colors">
             <input
               type="file"
@@ -246,14 +248,14 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
               id="file-upload"
             />
             <label htmlFor="file-upload" className="cursor-pointer text-blue-600 hover:text-blue-800">
-              {files ? `${files.length} ملفات مختارة` : 'اضغط لرفع ملفات (PDF, JPG)'}
+              {files ? `${files.length} ${t.files}` : t.uploadFiles}
             </label>
           </div>
         </div>
 
         <div className="flex justify-end gap-3 pt-6 border-t">
-          <button type="button" onClick={() => setView('list')} className="px-6 py-2 rounded-lg text-gray-600 hover:bg-gray-100">إلغاء</button>
-          <button type="submit" disabled={!selectedStudent || !finalProgramId} className="px-6 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">رفع الطلب</button>
+          <button type="button" onClick={() => setView('list')} className="px-6 py-2 rounded-lg text-gray-600 hover:bg-gray-100">{t.cancel}</button>
+          <button type="submit" disabled={!selectedStudent || !finalProgramId} className="px-6 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">{t.save}</button>
         </div>
       </form>
     </div>
@@ -264,9 +266,9 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
     if (!app) {
       return (
         <div className="max-w-3xl mx-auto bg-white rounded-xl shadow p-8 text-center">
-          <h3 className="text-xl font-bold text-red-600 mb-2">عذراً، لم يتم العثور على الطلب</h3>
-          <p className="text-gray-500 mb-6">رقم الطلب: {selectedAppId}</p>
-          <button onClick={() => setView('list')} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">عودة للقائمة</button>
+          <h3 className="text-xl font-bold text-red-600 mb-2">{t.errorConnection}</h3>
+          <p className="text-gray-500 mb-6">{t.applicationDetails}: {selectedAppId}</p>
+          <button onClick={() => setView('list')} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{t.cancel}</button>
         </div>
       );
     }
@@ -298,21 +300,21 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
     return (
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow overflow-hidden">
         <div className="bg-gray-800 p-6 flex justify-between items-center text-white">
-          <h2 className="text-2xl font-bold">تفاصيل الطلب #{app.id}</h2>
-          <button onClick={() => setView('list')} className="text-gray-300 hover:text-white">عودة للقائمة</button>
+          <h2 className="text-2xl font-bold">{t.applicationDetails} #{app.id}</h2>
+          <button onClick={() => setView('list')} className="text-gray-300 hover:text-white">{t.cancel}</button>
         </div>
         <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Info Section */}
           <div className="space-y-6">
             <div>
-              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">معلومات الطالب</h3>
-              <p><span className="text-gray-500">الاسم:</span> {student?.firstName} {student?.lastName}</p>
-              <p><span className="text-gray-500">الجنسية:</span> {student?.nationality}</p>
-              <p><span className="text-gray-500">رقم الجواز:</span> {student?.passportNumber}</p>
+              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">{t.studentInfo}</h3>
+              <p><span className="text-gray-500">{t.userName}:</span> {student?.firstName} {student?.lastName}</p>
+              <p><span className="text-gray-500">{t.nationality}:</span> {student?.nationality}</p>
+              <p><span className="text-gray-500">{t.passportNumber}:</span> {student?.passportNumber}</p>
             </div>
             <div>
               <div className="flex justify-between items-center border-b pb-2 mb-3">
-                <h3 className="text-lg font-bold text-gray-800">محادثة الطلب</h3>
+                <h3 className="text-lg font-bold text-gray-800">{t.chat}</h3>
                 {app.agentPhone && currentUser?.id !== app.userId ? (
                   <a
                     href={`https://wa.me/${(app.agentCountryCode || '').replace('+', '')}${app.agentPhone}?text=${encodeURIComponent(`السلام عليكم، بخصوص الطلب رقم #${app.id}\nالرابط: ${window.location.href}`)}`}
@@ -321,7 +323,7 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                     className="flex items-center gap-1 text-green-600 hover:text-green-700 bg-green-50 px-3 py-1 rounded-full text-xs font-bold transition-colors"
                   >
                     <MessageSquare size={14} />
-                    <span>مراسلة الوكيل</span>
+                    <span>{t.whatsappAgent}</span>
                   </a>
                 ) : (
                   <a
@@ -331,13 +333,13 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                     className="flex items-center gap-1 text-gray-500 hover:text-green-600 bg-gray-50 hover:bg-green-50 px-3 py-1 rounded-full text-xs font-bold transition-colors"
                   >
                     <MessageSquare size={14} />
-                    <span>مشاركة عبر واتساب</span>
+                    <span>{t.whatsappShare}</span>
                   </a>
                 )}
               </div>
               <div className="h-64 overflow-y-auto border rounded p-3 bg-white flex flex-col gap-2">
                 {messages.length === 0 ? (
-                  <p className="text-gray-400">لا توجد رسائل بعد</p>
+                  <p className="text-gray-400">{t.noMessages}</p>
                 ) : (
                   messages.map(m => (
                     <div
@@ -346,13 +348,13 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                     >
                       <div className={`flex flex-col w-full max-w-[70%] ${m.sender === 'ADMIN' ? 'items-end' : m.sender === 'USER' ? 'items-center' : 'items-start'}`}>
                         {m.sender !== 'ADMIN' && m.sender !== 'USER' && (
-                          <span className="text-xs text-gray-500 mb-1">الوكيل</span>
+                          <span className="text-xs text-gray-500 mb-1">{t.agent}</span>
                         )}
                         {m.sender === 'USER' && (
-                          <span className="text-xs text-orange-600 mb-1 font-bold">مدير</span>
+                          <span className="text-xs text-orange-600 mb-1 font-bold">{t.roleUser}</span>
                         )}
                         {m.sender === 'ADMIN' && (
-                          <span className="text-xs text-blue-500 mb-1 self-end">أدمن</span>
+                          <span className="text-xs text-blue-500 mb-1 self-end">{t.roleAdmin}</span>
                         )}
                         <div
                           className={`px-4 py-2 rounded-2xl shadow text-sm break-words relative
@@ -375,30 +377,30 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                 )}
               </div>
               <div className="mt-3 flex gap-2">
-                <input value={newMessage} onChange={e => setNewMessage(e.target.value)} className="flex-1 p-2 border rounded" placeholder="اكتب رسالة..." />
-                <button onClick={sendMessage} className="px-4 py-2 bg-blue-600 text-white rounded">إرسال</button>
+                <input value={newMessage} onChange={e => setNewMessage(e.target.value)} className="flex-1 p-2 border rounded" placeholder={t.typeMessage} />
+                <button onClick={sendMessage} className="px-4 py-2 bg-blue-600 text-white rounded">{t.send}</button>
               </div>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">معلومات البرنامج</h3>
-              <p><span className="text-gray-500">الجامعة:</span> {university?.name}</p>
-              <p><span className="text-gray-500">الفرع:</span> {program?.name}</p>
-              <p><span className="text-gray-500">الدرجة:</span> {program?.degree}</p>
-              <p><span className="text-gray-500">الرسوم:</span> ${program?.fee}</p>
+              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">{t.programsTitle}</h3>
+              <p><span className="text-gray-500">{t.universities}:</span> {university?.name}</p>
+              <p><span className="text-gray-500">{t.programName}:</span> {program?.name}</p>
+              <p><span className="text-gray-500">{t.programDegree}:</span> {program?.degree}</p>
+              <p><span className="text-gray-500">{t.programFee}:</span> ${program?.fee}</p>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">الملفات المرفقة</h3>
+              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">{t.files}</h3>
               {detailFiles.length > 0 ? (
                 <ul className="list-disc list-inside text-blue-600">
-                  {detailFiles.map((f, i) => <li key={i}><a href={f} target="_blank" rel="noreferrer">ملف مرفق {i + 1}</a></li>)}
+                  {detailFiles.map((f, i) => <li key={i}><a href={f} target="_blank" rel="noreferrer">{t.files} {i + 1}</a></li>)}
                 </ul>
               ) : (
-                <p className="text-gray-400">لا توجد مرفقات</p>
+                <p className="text-gray-400">{t.noApplications}</p>
               )}
 
               <div className="mt-3">
                 <input type="file" id="attach-files" multiple accept=".pdf,.jpg,.jpeg" className="hidden" onChange={e => setAttachFiles(e.target.files)} />
-                <label htmlFor="attach-files" className="cursor-pointer text-blue-600 hover:text-blue-800">{attachFiles ? `${attachFiles.length} ملفات مختارة` : 'أضف مرفقات'}</label>
+                <label htmlFor="attach-files" className="cursor-pointer text-blue-600 hover:text-blue-800">{attachFiles ? `${attachFiles.length} ${t.files}` : t.uploadFiles}</label>
                 <button
                   onClick={async () => {
                     if (!attachFiles || !selectedAppId) return;
@@ -414,35 +416,33 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                         alert(data.message || 'فشل رفع المرفقات');
                       }
                     } catch (e) {
-                      alert('خطأ في الاتصال');
+                      alert(t.errorConnection);
                     }
                   }}
                   className="ml-3 px-3 py-1 bg-green-600 text-white rounded"
-                >رفع</button>
+                >{t.send}</button>
               </div>
             </div>
           </div>
           {/* Status Section */}
           <div className="bg-gray-50 p-6 rounded-xl h-fit">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">حالة الطلب</h3>
+            <h3 className="text-lg font-bold text-gray-800 mb-4">{t.applicationStatus}</h3>
             <div className="flex flex-col gap-3">
               <div className={`p-4 rounded-lg text-center font-bold text-lg mb-4
                 ${app.status === ApplicationStatus.ACCEPTED ? 'bg-green-100 text-green-700' :
                   app.status === ApplicationStatus.REJECTED ? 'bg-red-100 text-red-700' :
                     'bg-yellow-100 text-yellow-700'}`}>
-                {app.status === ApplicationStatus.ACCEPTED ? 'مقبول' :
-                  app.status === ApplicationStatus.REJECTED ? 'مرفوض' :
-                    app.status === ApplicationStatus.MISSING_DOCS ? 'نقص ملفات' : 'قيد الدراسة'}
+                {translateStatus(app.status)}
               </div>
-              <label className="text-sm font-medium">تغيير الحالة:</label>
+              <label className="text-sm font-medium">{t.applicationStatus}:</label>
               <button onClick={() => onUpdateStatus(app.id, ApplicationStatus.ACCEPTED)} className="flex items-center gap-2 p-3 bg-white border border-green-200 hover:bg-green-50 rounded-lg text-green-700">
-                <CheckCircle size={18} /> قبول الطلب
+                <CheckCircle size={18} /> {t.approved}
               </button>
               <button onClick={() => onUpdateStatus(app.id, ApplicationStatus.REJECTED)} className="flex items-center gap-2 p-3 bg-white border border-red-200 hover:bg-red-50 rounded-lg text-red-700">
-                <XCircle size={18} /> رفض الطلب
+                <XCircle size={18} /> {t.rejected}
               </button>
               <button onClick={() => onUpdateStatus(app.id, ApplicationStatus.MISSING_DOCS)} className="flex items-center gap-2 p-3 bg-white border border-orange-200 hover:bg-orange-50 rounded-lg text-orange-700">
-                <AlertCircle size={18} /> طلب نواقص
+                <AlertCircle size={18} /> {t.pending}
               </button>
             </div>
           </div>
@@ -456,13 +456,13 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
       {view === 'list' && (
         <>
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-gray-800">طلبات الالتحاق</h2>
+            <h2 className="text-2xl font-bold text-gray-800">{t.applicationsTitle}</h2>
             <button
               onClick={() => setView('create')}
               className="flex items-center space-x-2 space-x-reverse bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
             >
               <Plus size={20} />
-              <span>طلب جديد</span>
+              <span>{t.addApplication}</span>
             </button>
           </div>
 
@@ -470,12 +470,12 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
             <table className="w-full text-right text-sm">
               <thead className="bg-gray-50 text-gray-500">
                 <tr>
-                  <th className="px-6 py-4 font-medium">رقم الطلب</th>
-                  <th className="px-6 py-4 font-medium">الطالب</th>
-                  <th className="px-6 py-4 font-medium">البرنامج</th>
-                  <th className="px-6 py-4 font-medium">التاريخ</th>
-                  <th className="px-6 py-4 font-medium">الحالة</th>
-                  <th className="px-6 py-4 font-medium">إجراءات</th>
+                  <th className="px-6 py-4 font-medium">{t.applicationDetails}</th>
+                  <th className="px-6 py-4 font-medium">{t.studentInfo}</th>
+                  <th className="px-6 py-4 font-medium">{t.programsTitle}</th>
+                  <th className="px-6 py-4 font-medium">{t.dateOfBirth}</th>
+                  <th className="px-6 py-4 font-medium">{t.applicationStatus}</th>
+                  <th className="px-6 py-4 font-medium">{t.applicationDetails}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -490,12 +490,10 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                         ${app.status === ApplicationStatus.ACCEPTED ? 'bg-green-100 text-green-700' :
                           app.status === ApplicationStatus.REJECTED ? 'bg-red-100 text-red-700' :
                             'bg-yellow-100 text-yellow-700'}`}>
-                        {app.status === ApplicationStatus.ACCEPTED ? 'مقبول' :
-                          app.status === ApplicationStatus.REJECTED ? 'مرفوض' :
-                            app.status === ApplicationStatus.MISSING_DOCS ? 'نقص ملفات' : 'قيد الدراسة'}
+                        {translateStatus(app.status)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-blue-600">عرض التفاصيل</td>
+                    <td className="px-6 py-4 text-blue-600">{t.applicationDetails}</td>
                   </tr>
                 ))}
               </tbody>

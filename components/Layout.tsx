@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { User } from '../types';
 import { NotificationDropdown } from './NotificationDropdown';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -31,18 +33,19 @@ export const Layout: React.FC<LayoutProps> = ({
   onLogout
 }) => {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const { t, dir } = useLanguage();
 
   const navItems = [
-    { id: 'dashboard', label: 'الرئيسية', icon: LayoutDashboard },
-    { id: 'universities', label: 'الجامعات', icon: School },
-    { id: 'programs', label: 'البرامج', icon: BookOpen },
-    { id: 'students', label: 'الطلاب', icon: Users },
-    { id: 'applications', label: 'الطلبات', icon: FileText },
-    { id: 'account', label: 'الحساب والمستخدمين', icon: UserCircle },
+    { id: 'dashboard', label: t.dashboard, icon: LayoutDashboard },
+    { id: 'universities', label: t.universities, icon: School },
+    { id: 'programs', label: t.programs, icon: BookOpen },
+    { id: 'students', label: t.students, icon: Users },
+    { id: 'applications', label: t.applications, icon: FileText },
+    { id: 'account', label: t.account, icon: UserCircle },
   ];
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-gray-50 overflow-hidden" dir={dir}>
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
         <div
@@ -53,13 +56,13 @@ export const Layout: React.FC<LayoutProps> = ({
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 right-0 z-30 w-64 bg-slate-900 text-white transform transition-transform duration-300 ease-in-out
-        ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
+        fixed inset-y-0 ${dir === 'rtl' ? 'right-0' : 'left-0'} z-30 w-64 bg-slate-900 text-white transform transition-transform duration-300 ease-in-out
+        ${isSidebarOpen ? 'translate-x-0' : dir === 'rtl' ? 'translate-x-full' : '-translate-x-full'}
         lg:relative lg:translate-x-0
       `}>
         <div className="h-full flex flex-col">
           <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-blue-400">بوابة القبول</h1>
+            <h1 className="text-2xl font-bold text-blue-400">{t.appName}</h1>
             <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-gray-400 hover:text-white">
               <X size={24} />
             </button>
@@ -100,7 +103,7 @@ export const Layout: React.FC<LayoutProps> = ({
               className="w-full flex items-center justify-center space-x-2 space-x-reverse px-4 py-2 bg-slate-800 hover:bg-slate-700 text-red-400 rounded-lg transition-colors"
             >
               <LogOut size={18} />
-              <span>تسجيل خروج</span>
+              <span>{t.logout}</span>
             </button>
           </div>
         </div>
@@ -117,6 +120,7 @@ export const Layout: React.FC<LayoutProps> = ({
           </button>
           <div className="flex-1"></div>
           <div className="flex items-center space-x-4 space-x-reverse">
+            <LanguageSwitcher />
             {currentUser && (
               <NotificationDropdown
                 currentUserId={currentUser.id}
