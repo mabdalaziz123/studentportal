@@ -35,6 +35,8 @@ export default function App() {
   const [prefillStudentIdForApp, setPrefillStudentIdForApp] = useState<string | null>(null);
   const [targetApplicationId, setTargetApplicationId] = useState<string | null>(null);
 
+
+
   const handleLogin = (user: User) => {
     setState(prev => ({
       ...prev,
@@ -69,6 +71,59 @@ export default function App() {
         setState(prev => ({ ...prev, universities: [...prev.universities, { ...uni, id: data.id }] }));
       } else {
         alert(data.message || t.errorAdd);
+      }
+    } catch (err) {
+      alert(t.errorConnection);
+    }
+  };
+
+  const editUniversity = async (uni: University) => {
+    try {
+      const res = await fetch(`/api/universities/${uni.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(uni)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setState(prev => ({
+          ...prev,
+          universities: prev.universities.map(u => u.id === uni.id ? uni : u)
+        }));
+      } else {
+        alert(data.message || t.errorUpdate);
+      }
+    } catch (err) {
+      alert(t.errorConnection);
+    }
+  };
+
+  const deleteUniversity = async (id: string) => {
+    try {
+      const res = await fetch(`/api/universities/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok) {
+        setState(prev => ({
+          ...prev,
+          universities: prev.universities.filter(u => u.id !== id),
+          programs: prev.programs.filter(p => p.universityId !== id)
+        }));
+      } else {
+        alert(data.message || t.errorDelete);
+      }
+    } catch (err) {
+      alert(t.errorConnection);
+    }
+  };
+
+  const deleteProgram = async (id: string) => {
+    try {
+      const res = await fetch(`/api/programs/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok) {
+        setState(prev => ({ ...prev, programs: prev.programs.filter(p => p.id !== id) }));
+      } else {
+        alert(data.message || t.errorDelete);
       }
     } catch (err) {
       alert(t.errorConnection);
@@ -255,9 +310,9 @@ export default function App() {
           />
         );
       case 'universities':
-        return <UniversityManager universities={state.universities} onAddUniversity={addUniversity} />;
+        return <UniversityManager universities={state.universities} programs={state.programs} onAddUniversity={addUniversity} onEditUniversity={editUniversity} onDeleteUniversity={deleteUniversity} currentUser={state.currentUser} />;
       case 'programs':
-        return <ProgramManager programs={state.programs} universities={state.universities} onAddProgram={addProgram} />;
+        return <ProgramManager programs={state.programs} universities={state.universities} onAddProgram={addProgram} onDeleteProgram={deleteProgram} currentUser={state.currentUser} />;
       case 'students':
         return <StudentManager students={state.students} applications={state.applications} programs={state.programs} universities={state.universities} onAddStudent={addStudent} onCreateApplicationForStudent={openCreateApplicationForStudent} onViewApplication={openApplicationDetails} currentUser={state.currentUser} />;
       case 'applications':

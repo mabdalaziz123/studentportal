@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   LayoutDashboard,
   School,
@@ -34,6 +34,14 @@ export const Layout: React.FC<LayoutProps> = ({
 }) => {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const { t, dir } = useLanguage();
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // التمرير للأعلى عند تغيير الصفحة
+  useEffect(() => {
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
+  }, [activePage, children]);
 
   const navItems = [
     { id: 'dashboard', label: t.dashboard, icon: LayoutDashboard },
@@ -136,7 +144,7 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         </header>
 
-        <div className="flex-1 overflow-auto p-4 lg:p-8">
+        <div ref={contentRef} className="flex-1 overflow-auto p-4 lg:p-8">
           {children}
         </div>
       </main>

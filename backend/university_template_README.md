@@ -1,20 +1,34 @@
-قالب استيراد الجامعات
+# قالب استيراد الجامعات
 
 - مكان الملف: `backend/university_template.csv`
-- يمكنك فتح هذا الملف في Microsoft Excel أو LibreOffice Calc ثم حفظه كـ `.xlsx` إذا رغبت.
+- يمكنك فتح هذا الملف في Microsoft Excel أو LibreOffice Calc ثم حفظه كـ `.xlsx`.
 
-الأعمدة المدعومة (يمكن أن تكون بالعربية أو الإنجليزية):
-- `name` أو `اسم` — مطلوب.
-- `website` أو `موقع` — اختياري (اكتب رابط كامل مثل https://...).
-- `country` أو `دولة` — اختياري؛ استخدم `Turkey` أو `Cyprus` لعرض صحيح في الواجهة.
-- `description` أو `وصف` — اختياري.
+## الأعمدة المدعومة
 
-قواعد:
+| الاسم الإنجليزي | الاسم العربي | الإلزامية | الوصف |
+|---|---|---|---|
+| `name` أو `Name` | `اسم` | **مطلوب** | اسم الجامعة |
+| `website` أو `Website` | `موقع` | اختياري | رابط كامل مثل `https://...` |
+| `country` أو `Country` | `دولة` | اختياري | استخدم `Turkey` أو `Cyprus` |
+| `description` أو `Description` | `وصف` | اختياري | نبذة عن الجامعة |
+| `logo` أو `Logo` | `شعار` | اختياري | **رابط URL** لصورة الشعار (يجب أن يبدأ بـ `http`) |
+
+## ملاحظات مهمة حول عمود الشعار (logo)
+
+- يجب أن يكون القيمة **رابط URL مباشر** للصورة يبدأ بـ `https://` أو `http://`
+- لا يمكن رفع صورة مباشرة من الجهاز عبر الاكسل — يجب استخدام رابط مباشر
+- مثال على رابط صحيح: `https://example.com/logo.png`
+- إذا تركت الخلية فارغة، ستُعرض الجامعة بالحروف الأولى من اسمها بدلاً من الشعار
+- الروابط التي لا تبدأ بـ `http` يتم تجاهلها تلقائياً
+
+## قواعد عامة
 - أي صف بدون قيمة في عمود `name` سيتم تجاهله.
 - الأسماء المكررة تُتجاوز لتفادي إدخال نفس الجامعة مرتين.
 
-مثال (الصف الأول رؤوس الأعمدة):
-`name,website,country,description`
-`Istanbul University,https://www.istanbul.edu.tr,Turkey,Large public university in Istanbul`
+## مثال
 
-هل تريد أن أحول هذا الملف إلى `.xlsx` وأضعه هنا جاهزاً للتحميل؟
+```
+name,website,country,description,logo
+Istanbul University,https://www.istanbul.edu.tr,Turkey,"جامعة عريقة في إسطنبول",https://example.com/istanbul-logo.png
+جامعة قبرص الدولية,https://www.ciup.edu.cy,Cyprus,"جامعة خاصة في شمال قبرص",
+```

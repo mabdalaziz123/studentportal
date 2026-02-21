@@ -1,6 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Application, Student, Program, University, ApplicationStatus } from '../types';
-import { Plus, Filter, FileText, CheckCircle, XCircle, AlertCircle, MessageSquare } from 'lucide-react';
+import {
+  Plus, Filter, FileText, CheckCircle, XCircle, AlertCircle,
+  MessageSquare, ArrowRight, User as UserIcon, GraduationCap,
+  Clock, Send, Upload, Paperclip, ChevronLeft, MapPin
+} from 'lucide-react';
 import { useTranslation } from '../hooks/useTranslation';
 
 interface ApplicationManagerProps {
@@ -8,7 +12,7 @@ interface ApplicationManagerProps {
   students: Student[];
   programs: Program[];
   universities: University[];
-  onAddApplication: (app: Application) => void;
+  onAddApplication: (app: Application, files?: FileList | null) => void;
   onUpdateStatus: (id: string, status: ApplicationStatus) => void;
   initialStudentId?: string | null;
   clearInitialStudent?: () => void;
@@ -18,18 +22,21 @@ interface ApplicationManagerProps {
 }
 
 export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
-  applications, students, programs, universities, onAddApplication, onUpdateStatus, initialStudentId, clearInitialStudent, targetApplicationId, clearTargetApplication, currentUser
+  applications, students, programs, universities, onAddApplication, onUpdateStatus,
+  initialStudentId, clearInitialStudent, targetApplicationId, clearTargetApplication, currentUser
 }) => {
   const { t, translateStatus, translateDegree } = useTranslation();
   const [view, setView] = useState<'list' | 'create' | 'detail'>('list');
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [messages, setMessages] = React.useState<Array<{ id: string; sender: string; message: string; createdAt: string }>>([]);
   const [newMessage, setNewMessage] = React.useState('');
-  const [detailFiles, setDetailFiles] = React.useState<string[]>([]);
+  const [detailFiles, setDetailFiles] = React.useState<Array<{ url: string; name: string }>>([]);
   const [attachFiles, setAttachFiles] = React.useState<FileList | null>(null);
 
   // Create Form State
   const [selectedStudent, setSelectedStudent] = useState('');
+
+
   const [filterDegree, setFilterDegree] = useState('');
   const [filterName, setFilterName] = useState('');
   const [filterLang, setFilterLang] = useState('');
@@ -124,16 +131,13 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
     };
     if (view === 'detail' && selectedAppId) {
       loadMessages(selectedAppId);
-      // load files for this application
       (async () => {
         try {
           const r = await fetch(`/api/applications/${selectedAppId}/files`);
           if (r.ok) {
             const list = await r.json();
-            setDetailFiles(list.map((x: any) => x.url));
-          } else {
-            setDetailFiles([]);
-          }
+            setDetailFiles(list.map((x: any) => ({ url: x.url, name: x.name || x.url.split('/').pop() })));
+          } else { setDetailFiles([]); }
         } catch (e) {
           console.error('Failed to load application files', e);
           setDetailFiles([]);
@@ -148,16 +152,16 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
   const getUni = (id: string) => universities.find(u => u.id === id);
 
   const renderCreate = () => (
-    <div className="max-w-3xl mx-auto bg-white rounded-xl shadow p-8">
-      <h2 className="text-2xl font-bold mb-6">{t.addApplication}</h2>
+    <div className="max-w-3xl mx-auto bg-white rounded-xl shadow p-8 animate-in fade-in duration-500">
+      <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
+        <Plus className="text-blue-600" /> {t.addApplication}
+      </h2>
       <form onSubmit={handleSubmit} className="space-y-6">
-
-        {/* Step 1: Student */}
         <div>
-          <label className="block font-medium mb-2">1. {t.selectStudent}</label>
+          <label className="block font-semibold mb-2 text-gray-700">1. {t.selectStudent}</label>
           <select
             required
-            className="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full p-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 transition-all"
             value={selectedStudent}
             onChange={e => setSelectedStudent(e.target.value)}
           >
@@ -168,15 +172,13 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
           </select>
         </div>
 
-        {/* Step 2: Cascading Filters */}
-        <div className="bg-gray-50 p-6 rounded-lg space-y-4 border border-gray-200">
-          <label className="block font-medium">2. {t.selectProgram}</label>
-
+        <div className="bg-blue-50/50 p-6 rounded-2xl space-y-4 border border-blue-100">
+          <label className="block font-semibold text-blue-900">2. {t.selectProgram}</label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs text-gray-500">{t.programDegree}</label>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-blue-400 uppercase tracking-wider px-1">{t.programDegree}</label>
               <select
-                className="w-full p-2 border rounded bg-white"
+                className="w-full p-2.5 border border-blue-100 rounded-lg bg-white focus:ring-2 focus:ring-blue-400 outline-none"
                 value={filterDegree}
                 onChange={e => { setFilterDegree(e.target.value); setFilterName(''); setFilterLang(''); setFilterUni(''); }}
                 required
@@ -185,11 +187,10 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                 {uniqueDegrees.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
-
-            <div>
-              <label className="text-xs text-gray-500">{t.programName}</label>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-blue-400 uppercase tracking-wider px-1">{t.programName}</label>
               <select
-                className="w-full p-2 border rounded bg-white"
+                className="w-full p-2.5 border border-blue-100 rounded-lg bg-white focus:ring-2 focus:ring-blue-400 outline-none disabled:opacity-50"
                 value={filterName}
                 onChange={e => { setFilterName(e.target.value); setFilterLang(''); setFilterUni(''); }}
                 disabled={!filterDegree}
@@ -199,11 +200,10 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                 {uniqueNames.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
-
-            <div>
-              <label className="text-xs text-gray-500">{t.programLanguage}</label>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-blue-400 uppercase tracking-wider px-1">{t.programLanguage}</label>
               <select
-                className="w-full p-2 border rounded bg-white"
+                className="w-full p-2.5 border border-blue-100 rounded-lg bg-white focus:ring-2 focus:ring-blue-400 outline-none disabled:opacity-50"
                 value={filterLang}
                 onChange={e => { setFilterLang(e.target.value); setFilterUni(''); }}
                 disabled={!filterName}
@@ -213,11 +213,10 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
                 {availableLanguages.map(l => <option key={l} value={l}>{l}</option>)}
               </select>
             </div>
-
-            <div>
-              <label className="text-xs text-gray-500">{t.universities}</label>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-blue-400 uppercase tracking-wider px-1">{t.universities}</label>
               <select
-                className="w-full p-2 border rounded bg-white"
+                className="w-full p-2.5 border border-blue-100 rounded-lg bg-white focus:ring-2 focus:ring-blue-400 outline-none disabled:opacity-50"
                 value={filterUni}
                 onChange={e => setFilterUni(e.target.value)}
                 disabled={!filterLang}
@@ -228,34 +227,29 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
               </select>
             </div>
           </div>
-          {finalProgramId && (
-            <div className="mt-2 text-green-600 text-sm font-medium">
-              {t.success}
-            </div>
-          )}
         </div>
 
-        {/* Step 3: Files */}
         <div>
-          <label className="block font-medium mb-2">3. {t.files}</label>
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 transition-colors">
+          <label className="block font-semibold mb-2 text-gray-700">3. {t.files}</label>
+          <div className="border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center hover:border-blue-400 hover:bg-blue-50/30 transition-all cursor-pointer group">
             <input
-              type="file"
-              multiple
-              accept=".pdf,.jpg,.jpeg"
+              type="file" multiple accept=".pdf,.jpg,.jpeg,.png"
               onChange={e => setFiles(e.target.files)}
-              className="hidden"
-              id="file-upload"
+              className="hidden" id="file-upload-create"
             />
-            <label htmlFor="file-upload" className="cursor-pointer text-blue-600 hover:text-blue-800">
-              {files ? `${files.length} ${t.files}` : t.uploadFiles}
+            <label htmlFor="file-upload-create" className="cursor-pointer block">
+              <Upload className="mx-auto mb-3 text-gray-400 group-hover:text-blue-500 transition-colors" size={32} />
+              <span className="text-blue-600 font-bold group-hover:text-blue-800">
+                {files && files.length > 0 ? `${files.length} ${t.files} - اختر لتغيير` : t.uploadFiles}
+              </span>
+              <p className="text-xs text-gray-400 mt-2">PDF, JPG, PNG (أقصى حجم 5MB للملف)</p>
             </label>
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-6 border-t">
-          <button type="button" onClick={() => setView('list')} className="px-6 py-2 rounded-lg text-gray-600 hover:bg-gray-100">{t.cancel}</button>
-          <button type="submit" disabled={!selectedStudent || !finalProgramId} className="px-6 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">{t.save}</button>
+        <div className="flex justify-end gap-3 pt-6 border-t border-gray-100">
+          <button type="button" onClick={() => setView('list')} className="px-6 py-2.5 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition-colors">{t.cancel}</button>
+          <button type="submit" disabled={!selectedStudent || !finalProgramId} className="px-8 py-2.5 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 disabled:opacity-50 shadow-lg shadow-blue-200 transition-all active:scale-95">{t.save}</button>
         </div>
       </form>
     </div>
@@ -263,15 +257,8 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
 
   const renderDetail = () => {
     const app = applications.find(a => a.id === selectedAppId);
-    if (!app) {
-      return (
-        <div className="max-w-3xl mx-auto bg-white rounded-xl shadow p-8 text-center">
-          <h3 className="text-xl font-bold text-red-600 mb-2">{t.errorConnection}</h3>
-          <p className="text-gray-500 mb-6">{t.applicationDetails}: {selectedAppId}</p>
-          <button onClick={() => setView('list')} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{t.cancel}</button>
-        </div>
-      );
-    }
+    if (!app) return null;
+
     const student = getStudent(app.studentId);
     const program = getProgram(app.programId);
     const university = program ? getUni(program.universityId) : null;
@@ -289,162 +276,293 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
         if (res.ok) {
           setMessages(prev => [...prev, { id: data.id, sender: senderRole, message: newMessage.trim(), createdAt: new Date().toISOString() }]);
           setNewMessage('');
-        } else {
-          alert(data.message || 'فشل إرسال الرسالة');
-        }
-      } catch (err) {
-        alert('خطأ في الاتصال');
-      }
+        } else { alert(data.message || 'فشل إرسال الرسالة'); }
+      } catch { alert('خطأ في الاتصال'); }
     };
 
+    // --- Status Bar Steps ---
+    const getStatusStep = (status: ApplicationStatus) => {
+      if (status === ApplicationStatus.ACCEPTED) return 3;
+      if (status === ApplicationStatus.REJECTED) return 3;
+      if (status === ApplicationStatus.MISSING_DOCS) return 1;
+      return 2; // Under Review
+    };
+
+    const currentStep = getStatusStep(app.status);
+    const isError = app.status === ApplicationStatus.REJECTED || app.status === ApplicationStatus.MISSING_DOCS;
+
     return (
-      <div className="max-w-4xl mx-auto bg-white rounded-xl shadow overflow-hidden">
-        <div className="bg-gray-800 p-6 flex justify-between items-center text-white">
-          <h2 className="text-2xl font-bold">{t.applicationDetails} #{app.id}</h2>
-          <button onClick={() => setView('list')} className="text-gray-300 hover:text-white">{t.cancel}</button>
+      <div className="max-w-6xl mx-auto space-y-6 animate-in slide-in-from-bottom duration-500">
+        {/* Header Actions */}
+        <div className="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+          <button onClick={() => setView('list')} className="flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors font-bold">
+            <ChevronLeft size={20} />
+            <span>{t.back}</span>
+          </button>
+          <div className="flex items-center gap-4">
+            <span className="text-gray-400 font-mono text-sm">#{app.id}</span>
+            <span className="text-xs bg-gray-100 px-3 py-1 rounded-full text-gray-500">{new Date(app.createdAt).toLocaleDateString('ar-EG')}</span>
+          </div>
         </div>
-        <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Info Section */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">{t.studentInfo}</h3>
-              <p><span className="text-gray-500">{t.userName}:</span> {student?.firstName} {student?.lastName}</p>
-              <p><span className="text-gray-500">{t.nationality}:</span> {student?.nationality}</p>
-              <p><span className="text-gray-500">{t.passportNumber}:</span> {student?.passportNumber}</p>
+
+        {/* 1. APP STATUS MANAGEMENT BAR (ERP Style) */}
+        {(currentUser?.role === 'ADMIN' || currentUser?.role === 'USER') && (
+          <div className="bg-white p-2 rounded-2xl shadow-sm border border-gray-100 flex flex-wrap gap-2">
+            {[
+              { id: ApplicationStatus.MISSING_DOCS, label: 'طلب ملفات ناقصة', icon: <AlertCircle size={16} />, activeColor: 'bg-orange-600 text-white', inactiveColor: 'bg-orange-50 text-orange-700 border-orange-100 hover:bg-orange-100' },
+              { id: ApplicationStatus.UNDER_REVIEW, label: 'قيد التقييم', icon: <Clock size={16} />, activeColor: 'bg-blue-600 text-white', inactiveColor: 'bg-blue-50 text-blue-700 border-blue-100 hover:bg-blue-100' },
+              { id: ApplicationStatus.ACCEPTED, label: 'قبول الطلب', icon: <CheckCircle size={16} />, activeColor: 'bg-green-600 text-white', inactiveColor: 'bg-green-50 text-green-700 border-green-100 hover:bg-green-100' },
+              { id: ApplicationStatus.REJECTED, label: 'رفض الطلب', icon: <XCircle size={16} />, activeColor: 'bg-red-600 text-white', inactiveColor: 'bg-red-50 text-red-700 border-red-100 hover:bg-red-100' },
+            ].map((btn) => {
+              const isActive = app.status === btn.id;
+              return (
+                <button
+                  key={btn.id}
+                  onClick={() => onUpdateStatus(app.id, btn.id)}
+                  className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-all border
+                    ${isActive ? btn.activeColor + ' border-transparent shadow-lg scale-105' : btn.inactiveColor + ' border-transparent opacity-60 hover:opacity-100'}
+                  `}
+                >
+                  {btn.icon}
+                  {btn.label}
+                  {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Status Indicator for Agent/Student (non-admin) */}
+        {!(currentUser?.role === 'ADMIN' || currentUser?.role === 'USER') && (
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
+            <span className="text-gray-400 font-bold text-sm">حالة الطلب الحالية:</span>
+            <span className={`px-6 py-2 rounded-xl text-sm font-bold shadow-sm border
+              ${app.status === ApplicationStatus.ACCEPTED ? 'bg-green-50 text-green-700 border-green-100' :
+                app.status === ApplicationStatus.REJECTED ? 'bg-red-50 text-red-700 border-red-100' :
+                  app.status === ApplicationStatus.MISSING_DOCS ? 'bg-orange-50 text-orange-700 border-orange-100' :
+                    'bg-blue-50 text-blue-700 border-blue-100'}`}>
+              {translateStatus(app.status)}
+            </span>
+          </div>
+        )}
+
+        {/* 2. Top Info Cards: Student, Program & Agent (if Admin) */}
+        <div className={`grid grid-cols-1 gap-6 ${currentUser?.role === 'ADMIN' && app.agentName ? 'lg:grid-cols-3 md:grid-cols-2' : 'md:grid-cols-2'}`}>
+          {/* Student Card */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 hover:shadow-md transition-shadow">
+            <div className="bg-blue-50 p-4 rounded-xl text-blue-600">
+              <UserIcon size={24} />
             </div>
             <div>
-              <div className="flex justify-between items-center border-b pb-2 mb-3">
-                <h3 className="text-lg font-bold text-gray-800">{t.chat}</h3>
-                {app.agentPhone && currentUser?.id !== app.userId ? (
-                  <a
-                    href={`https://wa.me/${(app.agentCountryCode || '').replace('+', '')}${app.agentPhone}?text=${encodeURIComponent(`السلام عليكم، بخصوص الطلب رقم #${app.id}\nالرابط: ${window.location.href}`)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1 text-green-600 hover:text-green-700 bg-green-50 px-3 py-1 rounded-full text-xs font-bold transition-colors"
-                  >
-                    <MessageSquare size={14} />
-                    <span>{t.whatsappAgent}</span>
-                  </a>
-                ) : (
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(`تفاصيل الطلب #${app.id}\nالطالب: ${student ? `${student.firstName} ${student.lastName}` : 'غير معروف'}\nالرابط: ${window.location.href}`)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1 text-gray-500 hover:text-green-600 bg-gray-50 hover:bg-green-50 px-3 py-1 rounded-full text-xs font-bold transition-colors"
-                  >
-                    <MessageSquare size={14} />
-                    <span>{t.whatsappShare}</span>
-                  </a>
-                )}
+              <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">{t.studentInfo}</h3>
+              <p className="text-xl font-bold text-gray-800 leading-tight">{student?.firstName} {student?.lastName}</p>
+              <div className="flex gap-4 mt-2 text-sm text-gray-500 font-medium">
+                <span className="flex items-center gap-1"><MapPin size={14} /> {student?.nationality}</span>
+                <span className="flex items-center gap-1 font-mono tracking-tighter"><FileText size={14} /> {student?.passportNumber}</span>
               </div>
-              <div className="h-64 overflow-y-auto border rounded p-3 bg-white flex flex-col gap-2">
-                {messages.length === 0 ? (
-                  <p className="text-gray-400">{t.noMessages}</p>
-                ) : (
-                  messages.map(m => (
-                    <div
-                      key={m.id}
-                      className={`flex w-full mb-2 ${m.sender === 'ADMIN' ? 'justify-end' : m.sender === 'USER' ? 'justify-center' : 'justify-start'}`}
-                    >
-                      <div className={`flex flex-col w-full max-w-[70%] ${m.sender === 'ADMIN' ? 'items-end' : m.sender === 'USER' ? 'items-center' : 'items-start'}`}>
-                        {m.sender !== 'ADMIN' && m.sender !== 'USER' && (
-                          <span className="text-xs text-gray-500 mb-1">{t.agent}</span>
-                        )}
-                        {m.sender === 'USER' && (
-                          <span className="text-xs text-orange-600 mb-1 font-bold">{t.roleUser}</span>
-                        )}
-                        {m.sender === 'ADMIN' && (
-                          <span className="text-xs text-blue-500 mb-1 self-end">{t.roleAdmin}</span>
-                        )}
+            </div>
+          </div>
+
+          {/* Program Card */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 hover:shadow-md transition-shadow">
+            <div className="bg-purple-50 p-4 rounded-xl text-purple-600">
+              <GraduationCap size={24} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">{t.programsTitle}</h3>
+              <p className="text-xl font-bold text-gray-800 truncate leading-tight">{program?.name}</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm text-gray-500 font-medium">
+                <span className="text-blue-600 font-bold">{university?.name}</span>
+                <span className="text-purple-500">{translateDegree(program?.degree || '')}</span>
+                <span className="text-gray-700 font-bold">{program?.currency || 'USD'} {program?.fee?.toLocaleString() || '0'}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Agent Card (Visible to Admin Only) */}
+          {currentUser?.role === 'ADMIN' && app.agentName && (
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-orange-100 flex items-start gap-4 hover:shadow-md transition-shadow">
+              <div className="bg-orange-50 p-4 rounded-xl text-orange-600">
+                <UserIcon size={24} />
+              </div>
+              <div>
+                <h3 className="text-orange-400 text-xs font-bold uppercase tracking-wider mb-1">الوكيل المضيف</h3>
+                <p className="text-xl font-bold text-gray-800 leading-tight">{app.agentName}</p>
+                <div className="flex gap-4 mt-2 text-sm text-orange-500 font-medium font-mono">
+                  {app.agentPhone && <span className="flex items-center gap-1">{app.agentCountryCode || ''} {app.agentPhone}</span>}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Main Body: Chat (Wider) and Sidebar */}
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* CHAT SECTION (70%) */}
+          <div className="flex-1 flex flex-col bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden h-[600px]">
+            <div className="p-4 border-b border-gray-50 bg-gray-50/50 flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="text-blue-600" size={20} />
+                <h3 className="font-bold text-gray-800">{t.chat}</h3>
+              </div>
+              {/* WhatsApp Helper */}
+              {app.agentPhone && currentUser?.id !== app.userId ? (
+                <a
+                  href={`https://wa.me/${(app.agentCountryCode || '').replace('+', '')}${app.agentPhone}?text=${encodeURIComponent(`السلام عليكم، بخصوص الطلب رقم #${app.id}`)}`}
+                  target="_blank" rel="noreferrer"
+                  className="flex items-center gap-1.5 text-green-600 hover:text-green-700 bg-green-50 px-4 py-1.5 rounded-full text-xs font-bold transition-all border border-green-100"
+                >
+                  <MessageSquare size={14} />
+                  <span>{t.whatsappAgent}</span>
+                </a>
+              ) : (
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`تفاصيل الطلب #${app.id}`)}`}
+                  target="_blank" rel="noreferrer"
+                  className="flex items-center gap-1.5 text-gray-500 hover:text-green-600 bg-gray-50 px-4 py-1.5 rounded-full text-xs font-bold transition-all border border-gray-100"
+                >
+                  <MessageSquare size={14} />
+                  <span>رفع للواتساب</span>
+                </a>
+              )}
+            </div>
+
+            {/* Messages Area */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50/30">
+              {messages.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-gray-300 space-y-2">
+                  <MessageSquare size={48} className="opacity-10" />
+                  <p className="text-sm">{t.noMessages}</p>
+                </div>
+              ) : (
+                messages.map(m => {
+                  const isAdmin = m.sender === 'ADMIN';
+                  const isUser = m.sender === 'USER'; // Student owner / Agent
+                  return (
+                    <div key={m.id} className={`flex w-full ${isAdmin ? 'justify-end' : isUser ? 'justify-center font-bold' : 'justify-start'}`}>
+                      <div className={`max-w-[80%] flex flex-col ${isAdmin ? 'items-end' : isUser ? 'items-center' : 'items-start'}`}>
+                        {/* Meta */}
+                        <div className="flex items-center gap-2 mb-1 px-1">
+                          <span className={`text-[10px] font-bold uppercase tracking-widest ${isAdmin ? 'text-blue-400' : isUser ? 'text-orange-400' : 'text-gray-400'}`}>
+                            {isAdmin ? 'System Admin' : isUser ? 'Applicant' : 'Counselor'}
+                          </span>
+                          <span className="text-[10px] text-gray-300">{new Date(m.createdAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span>
+                        </div>
+                        {/* Bubble */}
                         <div
-                          className={`px-4 py-2 rounded-2xl shadow text-sm break-words relative
-                            ${m.sender === 'ADMIN'
-                              ? 'bg-blue-500 text-white rounded-br-2xl rounded-tl-2xl rounded-bl-md'
-                              : m.sender === 'USER'
-                                ? 'bg-orange-100 text-orange-900 border border-orange-200 rounded-2xl'
-                                : 'bg-gray-200 text-gray-900 rounded-bl-2xl rounded-tr-2xl rounded-br-md'}`}
+                          className={`px-4 py-3 rounded-2xl shadow-sm text-sm break-words leading-relaxed
+                            ${isAdmin
+                              ? 'bg-blue-600 text-white rounded-br-none shadow-blue-100'
+                              : isUser
+                                ? 'bg-orange-50 text-orange-900 border border-orange-100 rounded-2xl text-center italic'
+                                : 'bg-white text-gray-800 border border-gray-100 rounded-bl-none'}`}
                           dir="auto"
-                          style={{ textAlign: 'right' }}
                         >
-                          <div>{m.message}</div>
-                          <div className={`text-xs mt-1 ${m.sender === 'ADMIN' ? 'text-blue-100 text-left' : 'text-gray-500 text-right'}`} style={{ direction: 'ltr' }}>
-                            {new Date(m.createdAt).toLocaleString('en-US')}
-                          </div>
+                          {m.message}
                         </div>
                       </div>
                     </div>
-                  ))
-                )}
-              </div>
-              <div className="mt-3 flex gap-2">
-                <input value={newMessage} onChange={e => setNewMessage(e.target.value)} className="flex-1 p-2 border rounded" placeholder={t.typeMessage} />
-                <button onClick={sendMessage} className="px-4 py-2 bg-blue-600 text-white rounded">{t.send}</button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Input Area */}
+            <div className="p-4 border-t border-gray-100 bg-white">
+              <div className="flex gap-2 items-center bg-gray-50 p-1 rounded-2xl border border-gray-200 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+                <input
+                  value={newMessage}
+                  onChange={e => setNewMessage(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), sendMessage())}
+                  className="flex-1 bg-transparent p-3 outline-none text-sm placeholder:text-gray-400"
+                  placeholder={t.typeMessage}
+                />
+                <button
+                  onClick={sendMessage}
+                  disabled={!newMessage.trim()}
+                  className="bg-blue-600 text-white p-3 rounded-xl hover:bg-blue-700 disabled:opacity-30 disabled:hover:bg-blue-600 transition-all active:scale-90"
+                >
+                  <Send size={18} />
+                </button>
               </div>
             </div>
-            <div>
-              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">{t.programsTitle}</h3>
-              <p><span className="text-gray-500">{t.universities}:</span> {university?.name}</p>
-              <p><span className="text-gray-500">{t.programName}:</span> {program?.name}</p>
-              <p><span className="text-gray-500">{t.programDegree}:</span> {program?.degree}</p>
-              <p><span className="text-gray-500">{t.programFee}:</span> ${program?.fee}</p>
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-gray-800 border-b pb-2 mb-3">{t.files}</h3>
+          </div>
+
+          {/* SIDEBAR: Files & Status Actions (30%) */}
+          <div className="w-full lg:w-[320px] space-y-6">
+            {/* 1. Files Area */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+              <div className="flex items-center gap-2 mb-4">
+                <Paperclip size={18} className="text-gray-400" />
+                <h4 className="font-bold text-gray-800 text-sm">{t.files}</h4>
+              </div>
+
               {detailFiles.length > 0 ? (
-                <ul className="list-disc list-inside text-blue-600">
-                  {detailFiles.map((f, i) => <li key={i}><a href={f} target="_blank" rel="noreferrer">{t.files} {i + 1}</a></li>)}
-                </ul>
+                <div className="space-y-2 mb-4">
+                  {detailFiles.map((f, i) => (
+                    <a
+                      key={i} href={f.url} target="_blank" rel="noreferrer"
+                      className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-blue-50 transition-all group"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-400 group-hover:text-blue-500 group-hover:border-blue-100">
+                        <FileText size={16} />
+                      </div>
+                      <div className="flex-1 min-w-0 pr-2 text-right">
+                        <p className="text-[11px] font-bold text-gray-700 truncate">{f.name}</p>
+                        <span className="text-[9px] text-gray-400 uppercase">View File</span>
+                      </div>
+                    </a>
+                  ))}
+                </div>
               ) : (
-                <p className="text-gray-400">{t.noApplications}</p>
+                <div className="py-8 text-center border-2 border-dashed border-gray-100 rounded-2xl mb-4">
+                  <FileText className="mx-auto opacity-10 mb-2" size={32} />
+                  <p className="text-xs text-gray-400">لا يوجد مرفقات</p>
+                </div>
               )}
 
-              <div className="mt-3">
-                <input type="file" id="attach-files" multiple accept=".pdf,.jpg,.jpeg" className="hidden" onChange={e => setAttachFiles(e.target.files)} />
-                <label htmlFor="attach-files" className="cursor-pointer text-blue-600 hover:text-blue-800">{attachFiles ? `${attachFiles.length} ${t.files}` : t.uploadFiles}</label>
+              {/* Upload Subsection */}
+              <div className="space-y-2">
+                <input
+                  type="file" id="attach-files-det" multiple accept=".pdf,.jpg,.jpeg,.png"
+                  className="hidden" onChange={e => setAttachFiles(e.target.files)}
+                />
+                <label
+                  htmlFor="attach-files-det"
+                  className="flex flex-col items-center justify-center border border-dashed border-gray-200 rounded-xl p-3 cursor-pointer hover:border-blue-300 hover:bg-blue-50/20 transition-all"
+                >
+                  <span className="text-[11px] font-bold text-blue-600">
+                    {attachFiles && attachFiles.length > 0
+                      ? `${attachFiles.length} ملفات تم اختيارها`
+                      : "إرفاق ملفات إضافية"
+                    }
+                  </span>
+                </label>
                 <button
                   onClick={async () => {
                     if (!attachFiles || !selectedAppId) return;
                     const fd = new FormData();
-                    Array.from(attachFiles).forEach(f => fd.append('files', f));
+                    Array.from(attachFiles as FileList).forEach(f => fd.append('files', f));
                     try {
                       const r = await fetch(`/api/applications/${selectedAppId}/files`, { method: 'POST', body: fd });
                       const data = await r.json();
                       if (r.ok) {
-                        setDetailFiles(data.files.map((x: any) => x.url));
+                        setDetailFiles(data.files.map((x: any) => ({ url: x.url, name: x.name || x.url.split('/').pop() })));
                         setAttachFiles(null);
-                      } else {
-                        alert(data.message || 'فشل رفع المرفقات');
-                      }
-                    } catch (e) {
-                      alert(t.errorConnection);
-                    }
+                        const inp = document.getElementById('attach-files-det') as HTMLInputElement;
+                        if (inp) inp.value = '';
+                      } else { alert(data.message || 'فشل الرفع'); }
+                    } catch { alert(t.errorConnection); }
                   }}
-                  className="ml-3 px-3 py-1 bg-green-600 text-white rounded"
-                >{t.send}</button>
+                  disabled={!attachFiles}
+                  className="w-full py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-30 disabled:grayscale"
+                >
+                  <span className="flex items-center justify-center gap-2"><Upload size={14} /> رفع الآن</span>
+                </button>
               </div>
             </div>
-          </div>
-          {/* Status Section */}
-          <div className="bg-gray-50 p-6 rounded-xl h-fit">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">{t.applicationStatus}</h3>
-            <div className="flex flex-col gap-3">
-              <div className={`p-4 rounded-lg text-center font-bold text-lg mb-4
-                ${app.status === ApplicationStatus.ACCEPTED ? 'bg-green-100 text-green-700' :
-                  app.status === ApplicationStatus.REJECTED ? 'bg-red-100 text-red-700' :
-                    'bg-yellow-100 text-yellow-700'}`}>
-                {translateStatus(app.status)}
-              </div>
-              <label className="text-sm font-medium">{t.applicationStatus}:</label>
-              <button onClick={() => onUpdateStatus(app.id, ApplicationStatus.ACCEPTED)} className="flex items-center gap-2 p-3 bg-white border border-green-200 hover:bg-green-50 rounded-lg text-green-700">
-                <CheckCircle size={18} /> {t.approved}
-              </button>
-              <button onClick={() => onUpdateStatus(app.id, ApplicationStatus.REJECTED)} className="flex items-center gap-2 p-3 bg-white border border-red-200 hover:bg-red-50 rounded-lg text-red-700">
-                <XCircle size={18} /> {t.rejected}
-              </button>
-              <button onClick={() => onUpdateStatus(app.id, ApplicationStatus.MISSING_DOCS)} className="flex items-center gap-2 p-3 bg-white border border-orange-200 hover:bg-orange-50 rounded-lg text-orange-700">
-                <AlertCircle size={18} /> {t.pending}
-              </button>
-            </div>
+
+            {/* Sidebar reserved for files and chat summary if needed */}
           </div>
         </div>
       </div>
@@ -454,52 +572,83 @@ export const ApplicationManager: React.FC<ApplicationManagerProps> = ({
   return (
     <div className="space-y-6">
       {view === 'list' && (
-        <>
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-gray-800">{t.applicationsTitle}</h2>
+        <div className="animate-in fade-in duration-700">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-2">
+            <div>
+              <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">{t.applicationsTitle}</h2>
+              <p className="text-gray-400 font-medium">مراقبة وإدارة ملفات القبول الجامعي</p>
+            </div>
             <button
               onClick={() => setView('create')}
-              className="flex items-center space-x-2 space-x-reverse bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-blue-100 font-bold active:scale-95"
             >
-              <Plus size={20} />
+              <Plus size={22} strokeWidth={3} />
               <span>{t.addApplication}</span>
             </button>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden mt-6 overflow-x-auto">
             <table className="w-full text-right text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-gray-50/50 text-gray-400 border-b border-gray-100">
                 <tr>
-                  <th className="px-6 py-4 font-medium">{t.applicationDetails}</th>
-                  <th className="px-6 py-4 font-medium">{t.studentInfo}</th>
-                  <th className="px-6 py-4 font-medium">{t.programsTitle}</th>
-                  <th className="px-6 py-4 font-medium">{t.dateOfBirth}</th>
-                  <th className="px-6 py-4 font-medium">{t.applicationStatus}</th>
-                  <th className="px-6 py-4 font-medium">{t.applicationDetails}</th>
+                  <th className="px-6 py-5 font-bold uppercase tracking-wider">رقم الطلب</th>
+                  <th className="px-6 py-5 font-bold uppercase tracking-wider">{t.studentInfo}</th>
+                  <th className="px-6 py-5 font-bold uppercase tracking-wider">{t.programsTitle}</th>
+                  <th className="px-6 py-5 font-bold uppercase tracking-wider">التحديث</th>
+                  <th className="px-6 py-5 font-bold uppercase tracking-wider text-center">{t.applicationStatus}</th>
+                  <th className="px-6 py-5"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
-                {applications.map((app) => (
-                  <tr key={app.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => { setSelectedAppId(app.id); setView('detail'); }}>
-                    <td className="px-6 py-4 font-mono">{app.id}</td>
-                    <td className="px-6 py-4">{getStudent(app.studentId)?.firstName} {getStudent(app.studentId)?.lastName}</td>
-                    <td className="px-6 py-4 text-gray-600">{getProgram(app.programId)?.name}</td>
-                    <td className="px-6 py-4 text-gray-500">{new Date(app.createdAt).toLocaleDateString('en-US')}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded text-xs font-medium 
-                        ${app.status === ApplicationStatus.ACCEPTED ? 'bg-green-100 text-green-700' :
-                          app.status === ApplicationStatus.REJECTED ? 'bg-red-100 text-red-700' :
-                            'bg-yellow-100 text-yellow-700'}`}>
-                        {translateStatus(app.status)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-blue-600">{t.applicationDetails}</td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-gray-50">
+                {applications.map((app) => {
+                  const s = getStudent(app.studentId);
+                  const p = getProgram(app.programId);
+                  return (
+                    <tr
+                      key={app.id}
+                      className="hover:bg-blue-50/30 cursor-pointer transition-colors group"
+                      onClick={() => { setSelectedAppId(app.id); setView('detail'); }}
+                    >
+                      <td className="px-6 py-4">
+                        <span className="font-mono font-bold text-gray-400 group-hover:text-blue-600 transition-colors">#{app.id}</span>
+                      </td>
+                      <td className="px-6 py-4 font-bold text-gray-800">{s?.firstName} {s?.lastName}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-gray-700">{p?.name}</span>
+                          <span className="text-[10px] text-gray-400">{getUni(p?.universityId || '')?.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-gray-400 font-medium">{new Date(app.createdAt).toLocaleDateString('ar-EG')}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex justify-center">
+                          <span className={`px-4 py-1.5 rounded-full text-xs font-bold ring-1
+                            ${app.status === ApplicationStatus.ACCEPTED ? 'bg-green-50 text-green-700 ring-green-100' :
+                              app.status === ApplicationStatus.REJECTED ? 'bg-red-50 text-red-700 ring-red-100' :
+                                app.status === ApplicationStatus.MISSING_DOCS ? 'bg-orange-50 text-orange-700 ring-orange-100' :
+                                  'bg-blue-50 text-blue-700 ring-blue-100'}`}>
+                            {translateStatus(app.status)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-left">
+                        <div className="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-blue-600 group-hover:text-white transition-all">
+                          <ArrowRight size={18} />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
+            {applications.length === 0 && (
+              <div className="py-20 text-center">
+                <FileText size={48} className="mx-auto text-gray-100 mb-4" />
+                <p className="text-gray-400 font-medium">لم يتم العثور على أي طلبات في النظام</p>
+              </div>
+            )}
           </div>
-        </>
+        </div>
       )}
 
       {view === 'create' && renderCreate()}

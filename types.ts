@@ -20,6 +20,7 @@ export interface University {
   website: string;
   country: 'Turkey' | 'Cyprus';
   description: string;
+  logo?: string; // URL or base64 - optional
 }
 
 export interface Program {

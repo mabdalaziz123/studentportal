@@ -35,6 +35,7 @@ class University(db.Model):
     website = db.Column(db.String, nullable=False)
     country = db.Column(db.String, nullable=False)
     description = db.Column(db.Text, nullable=False)
+    logo = db.Column(db.Text, nullable=True)  # URL or base64 - optional
 
 class Program(db.Model):
     __tablename__ = 'programs'

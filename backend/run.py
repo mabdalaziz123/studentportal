@@ -37,6 +37,17 @@ if __name__ == '__main__':
                 conn.execute(text('ALTER TABLE users ADD COLUMN phone VARCHAR'))
             if 'country_code' not in cols:
                 conn.execute(text('ALTER TABLE users ADD COLUMN country_code VARCHAR'))
+            # Add logo column to universities if not exists
+            try:
+                uni_cols = [c['name'] for c in inspector.get_columns('universities')]
+            except Exception:
+                uni_cols = []
+            if 'logo' not in uni_cols:
+                try:
+                    conn.execute(text('ALTER TABLE universities ADD COLUMN logo TEXT'))
+                except Exception:
+                    pass
+            conn.commit()
         # إضافة أدمن افتراضي إذا لم يوجد
         try:
             exists = User.query.options(load_only(User.email)).filter_by(email='admin@admin.com').first()

@@ -163,7 +163,8 @@ def get_universities():
         'name': u.name,
         'website': u.website,
         'country': u.country,
-        'description': u.description
+        'description': u.description,
+        'logo': getattr(u, 'logo', None)
     } for u in universities])
 
 @api_bp.route('/universities', methods=['POST'])
@@ -177,11 +178,12 @@ def add_university():
         name=data['name'],
         website=data['website'],
         country=data['country'],
-        description=data['description']
+        description=data['description'],
+        logo=data.get('logo')  # optional logo (base64 or URL)
     )
     db.session.add(university)
     db.session.commit()
-    return jsonify({'message': 'University added', 'id': university.id}), 201
+    return jsonify({'message': 'University added', 'id': university.id, 'logo': university.logo}), 201
 
 # Programs
 @api_bp.route('/programs', methods=['GET'])
@@ -222,7 +224,44 @@ def add_program():
     db.session.commit()
     return jsonify({'message': 'Program added', 'id': program.id}), 201
 
-# Applications
+# Delete Program
+@api_bp.route('/programs/<prog_id>', methods=['DELETE'])
+def delete_program(prog_id):
+    program = Program.query.get(prog_id)
+    if not program:
+        return jsonify({'message': 'البرنامج غير موجود'}), 404
+    db.session.delete(program)
+    db.session.commit()
+    return jsonify({'message': 'تم حذف البرنامج'}), 200
+
+# Update University
+@api_bp.route('/universities/<uni_id>', methods=['PUT'])
+def update_university(uni_id):
+    university = University.query.get(uni_id)
+    if not university:
+        return jsonify({'message': 'الجامعة غير موجودة'}), 404
+    data = request.json
+    university.name = data.get('name', university.name)
+    university.website = data.get('website', university.website)
+    university.country = data.get('country', university.country)
+    university.description = data.get('description', university.description)
+    # logo: allow setting to None (remove), a new value, or keep existing
+    if 'logo' in data:
+        university.logo = data['logo']  # can be None or a string
+    db.session.commit()
+    return jsonify({'message': 'تم تحديث الجامعة', 'id': university.id}), 200
+
+# Delete University
+@api_bp.route('/universities/<uni_id>', methods=['DELETE'])
+def delete_university(uni_id):
+    university = University.query.get(uni_id)
+    if not university:
+        return jsonify({'message': 'الجامعة غير موجودة'}), 404
+    db.session.delete(university)
+    db.session.commit()
+    return jsonify({'message': 'تم حذف الجامعة'}), 200
+
+
 @api_bp.route('/applications', methods=['GET'])
 def get_applications():
     user_role = request.args.get('role')
@@ -429,6 +468,10 @@ def import_universities():
         website = str(row.get('website') or row.get('موقع') or row.get('Website') or '').strip()
         country = str(row.get('country') or row.get('دولة') or row.get('Country') or 'Turkey').strip()
         description = str(row.get('description') or row.get('وصف') or row.get('Description') or '').strip()
+        # Logo: support columns named logo / Logo / شعار — expected to be a URL (http/https)
+        logo_raw = str(row.get('logo') or row.get('Logo') or row.get('شعار') or '').strip()
+        # Accept only valid-looking URLs; ignore empty or 'nan' values
+        logo = logo_raw if logo_raw and logo_raw.lower() != 'nan' and logo_raw.startswith('http') else None
         if not name:
             continue
         if University.query.filter_by(name=name).first():
@@ -438,10 +481,18 @@ def import_universities():
             name=name,
             website=website or '',
             country=country,
-            description=description or ''
+            description=description or '',
+            logo=logo
         )
         db.session.add(uni)
-        added.append({'id': uni.id, 'name': uni.name, 'website': uni.website, 'country': uni.country, 'description': uni.description})
+        added.append({
+            'id': uni.id,
+            'name': uni.name,
+            'website': uni.website,
+            'country': uni.country,
+            'description': uni.description,
+            'logo': uni.logo
+        })
 
     db.session.commit()
     return jsonify({'message': f'Imported {len(added)} universities', 'added': added}), 201
@@ -466,7 +517,12 @@ def application_files(app_id):
 
     if request.method == 'GET':
         files = application.files or []
-        files_info = [{'name': f, 'url': url_for('api.upload_file', filename=f, _external=False)} for f in files]
+        files_info = [
+            {
+                'name': f.split('_', 1)[1] if '_' in f else f,
+                'url': url_for('api.upload_file', filename=f, _external=False)
+            } for f in files
+        ]
         return jsonify(files_info)
 
     # POST: add more files to existing application
@@ -481,7 +537,12 @@ def application_files(app_id):
 
     application.files = (application.files or []) + saved
     db.session.commit()
-    files_info = [{'name': f, 'url': url_for('api.upload_file', filename=f, _external=False)} for f in application.files]
+    files_info = [
+        {
+            'name': f.split('_', 1)[1] if '_' in f else f,
+            'url': url_for('api.upload_file', filename=f, _external=False)
+        } for f in application.files
+    ]
     return jsonify({'message': 'Files added', 'files': files_info}), 201
 
 # Update application status
